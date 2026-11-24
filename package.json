@@ -1,0 +1,16 @@
+{
+  "name": "smokemap-india",
+  "private": true,
+  "description": "Live, open map of smoke & air-pollution sources across India",
+  "engines": { "node": ">=22.18" },
+  "workspaces": ["packages/*", "apps/*"],
+  "scripts": {
+    "dev:api": "npm run dev -w @smokemap/api",
+    "dev:web": "npm run dev -w @smokemap/web",
+    "build": "npm run build -w @smokemap/web",
+    "start": "npm run start -w @smokemap/api",
+    "migrate": "npm run migrate -w @smokemap/api",
+    "test": "npm test --workspaces --if-present",
+    "typecheck": "npm run typecheck --workspaces --if-present"
+  }
+}

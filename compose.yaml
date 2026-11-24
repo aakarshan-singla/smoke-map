@@ -1,0 +1,70 @@
+# SmokeMap India — single-machine deployment (your Mac today, a €4 VPS tomorrow).
+#   docker compose up -d --build                      # local only: http://127.0.0.1:8080
+#   docker compose --profile public up -d --build     # + Cloudflare Tunnel (public HTTPS)
+name: smokemap
+
+services:
+  db:
+    build: deploy/db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: smokemap
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_SUPERUSER_PASSWORD:?set in .env}
+      SMOKEMAP_DB_PASSWORD: ${SMOKEMAP_DB_PASSWORD:?set in .env}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    networks: [backend]            # internal-only network: no internet, no host port
+    shm_size: 256mb
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d smokemap"]
+      interval: 10s
+      retries: 10
+
+  api:
+    build: .
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      SMOKEMAP_DATABASE_URL: postgres://smokemap_app:${SMOKEMAP_DB_PASSWORD}@db:5432/smokemap
+      SMOKEMAP_TRUSTED_PROXIES: 172.30.0.10   # the cloudflared container below
+    ports:
+      - "127.0.0.1:8080:8080"      # loopback only — never exposed to your LAN/router
+    volumes:
+      - media:/data/media
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    mem_limit: 768m
+    depends_on:
+      db: { condition: service_healthy }
+    networks:
+      backend: {}
+      edge: { ipv4_address: 172.30.0.20 }
+
+  # Public access without opening any port on your router; hides your home IP; free TLS + CDN.
+  cloudflared:
+    image: cloudflare/cloudflared:2026.11.2
+    profiles: [public]
+    restart: unless-stopped
+    command: tunnel --no-autoupdate run
+    environment:
+      TUNNEL_TOKEN: ${CLOUDFLARE_TUNNEL_TOKEN:-}   # set in .env
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    depends_on: [api]
+    networks:
+      edge: { ipv4_address: 172.30.0.10 }
+
+networks:
+  backend:
+    internal: true
+  edge:
+    ipam:
+      config: [{ subnet: 172.30.0.0/24 }]
+
+volumes:
+  pgdata:
+  media:
