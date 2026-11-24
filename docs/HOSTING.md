@@ -43,6 +43,10 @@
 
 After pulling new code, run `docker compose up -d --build` again.
 
+**Port 8080 already in use?** If the page shows a different app, something else on your Mac
+owns port 8080. Find it with `lsof -nP -iTCP:8080 -sTCP:LISTEN`. Either stop that app, or set
+`SMOKEMAP_HTTP_PORT=8090` in `.env`, run `docker compose up -d`, and open http://127.0.0.1:8090.
+
 ### Go public with Cloudflare Tunnel
 
 The tunnel is an outbound-only connection from your Mac to Cloudflare. You don't open any

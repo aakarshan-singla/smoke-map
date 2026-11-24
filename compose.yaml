@@ -29,7 +29,7 @@ services:
       SMOKEMAP_DATABASE_URL: postgres://smokemap_app:${SMOKEMAP_DB_PASSWORD}@db:5432/smokemap
       SMOKEMAP_TRUSTED_PROXIES: 172.30.0.10   # the cloudflared container below
     ports:
-      - "127.0.0.1:8080:8080"      # loopback only — never exposed to your LAN/router
+      - "127.0.0.1:${SMOKEMAP_HTTP_PORT:-8080}:8080"   # loopback only — never exposed to your LAN/router
     volumes:
       - media:/data/media
     read_only: true
