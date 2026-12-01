@@ -10,6 +10,9 @@ mkdir -p "$DEST" && chmod 700 "$DEST"
 docker compose exec -T db pg_dump -U postgres -Fc smokemap > "$DEST/db-$STAMP.dump"
 docker compose run --rm --no-deps -T --entrypoint tar api -C /data -cz media > "$DEST/media-$STAMP.tgz"
 
-find "$DEST" -name 'db-*.dump' -o -name 'media-*.tgz' | sort | head -n -28 | xargs -r rm --
+# Keep the newest 14 of each kind (portable: works with macOS/BSD tools).
+for pattern in 'db-*.dump' 'media-*.tgz'; do
+  ls -1t "$DEST"/$pattern 2>/dev/null | tail -n +15 | while IFS= read -r f; do rm -f -- "$f"; done
+done
 echo "backup ok → $DEST"
 # Restore: docker compose exec -T db pg_restore -U postgres -d smokemap --clean < db-XXXX.dump
